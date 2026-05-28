@@ -1,0 +1,2013 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1a1a2e">
+    <meta name="description" content="Hishab - Modern Expense Tracker App">
+    <title>Hishab - খরচ ট্র্যাকার</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%231a1a2e' width='192' height='192' rx='45'/><circle cx='96' cy='96' r='50' fill='%2300d4ff'/><path d='M96 70 L110 85 L110 110 L82 110 L82 85 Z' fill='%231a1a2e'/></svg>">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #00d4ff;
+            --primary-dark: #0099cc;
+            --secondary: #1a1a2e;
+            --secondary-light: #16213e;
+            --accent: #e94560;
+            --success: #00d084;
+            --warning: #ffa502;
+            --danger: #ff4757;
+            --bg-dark: #0f0f1e;
+            --bg-light: #1a1a2e;
+            --text-primary: #ffffff;
+            --text-secondary: #b0b0b0;
+            --border: #2a2a3e;
+            --shadow: 0 8px 24px rgba(0, 212, 255, 0.15);
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+            background: linear-gradient(135deg, var(--bg-dark) 0%, var(--bg-light) 100%);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            background: var(--bg-dark);
+        }
+
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            padding-bottom: 80px;
+            scroll-behavior: smooth;
+        }
+
+        .content::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .content::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .content::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 3px;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--secondary) 0%, var(--secondary-light) 100%);
+            padding: 20px;
+            padding-top: 40px;
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .app-logo {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 20px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .header-text h1 {
+            font-size: 24px;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .header-text p {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin: 0;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .header-btn {
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            font-size: 18px;
+        }
+
+        .header-btn:hover {
+            background: rgba(0, 212, 255, 0.2);
+            transform: scale(1.05);
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(180deg, rgba(26, 26, 46, 0.95) 0%, rgba(15, 15, 30, 0.98) 100%);
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 0 20px 0;
+            z-index: 200;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            padding: 8px 16px;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            color: var(--text-secondary);
+            font-size: 12px;
+            position: relative;
+        }
+
+        .nav-item.active {
+            color: var(--primary);
+        }
+
+        .nav-item.active::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 4px;
+            height: 4px;
+            background: var(--primary);
+            border-radius: 50%;
+        }
+
+        .nav-icon {
+            font-size: 24px;
+        }
+
+        /* Floating Action Button - Bottom Center */
+        .fab-container {
+            position: fixed;
+            bottom: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 250;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .fab {
+            width: 65px;
+            height: 65px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(0, 212, 255, 0.4);
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            font-size: 32px;
+            color: var(--bg-dark);
+            border: 4px solid var(--bg-dark);
+            font-weight: bold;
+        }
+
+        .fab:hover {
+            transform: scale(1.1) translateY(-5px);
+            box-shadow: 0 12px 32px rgba(0, 212, 255, 0.6);
+        }
+
+        .fab:active {
+            transform: scale(0.9);
+        }
+
+        /* Bottom Navigation Adjustments */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(180deg, rgba(26, 26, 46, 0.95) 0%, rgba(15, 15, 30, 0.98) 100%);
+            border-top: 1px solid var(--border);
+            display: grid;
+            grid-template-columns: 1fr 1fr 80px 1fr 1fr;
+            padding: 8px 0 20px 0;
+            z-index: 200;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .nav-placeholder {
+            width: 80px;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 300;
+            backdrop-filter: blur(5px);
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: flex-end;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        .modal-content {
+            background: linear-gradient(180deg, var(--secondary) 0%, var(--secondary-light) 100%);
+            width: 100%;
+            border-radius: 24px 24px 0 0;
+            padding: 24px;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(100%);
+            }
+            to {
+                transform: translateY(0);
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .modal-header h2 {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .close-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: var(--text-primary);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .close-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Form */
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+
+        .form-input,
+        .form-select,
+        .form-textarea {
+            width: 100%;
+            padding: 12px 16px;
+            background: rgba(0, 212, 255, 0.05);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 14px;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .form-input:focus,
+        .form-select:focus,
+        .form-textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: rgba(0, 212, 255, 0.1);
+            box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.1);
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 14px 24px;
+            border: none;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: var(--bg-dark);
+            box-shadow: 0 4px 16px rgba(0, 212, 255, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 24px rgba(0, 212, 255, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(0, 212, 255, 0.1);
+            color: var(--primary);
+            border: 1px solid var(--primary);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(0, 212, 255, 0.2);
+        }
+
+        .btn-danger {
+            background: rgba(255, 71, 87, 0.1);
+            color: var(--danger);
+            border: 1px solid var(--danger);
+        }
+
+        .btn-danger:hover {
+            background: rgba(255, 71, 87, 0.2);
+        }
+
+        .btn-sm {
+            padding: 8px 12px;
+            font-size: 12px;
+            width: auto;
+        }
+
+        /* Cards */
+        .card {
+            background: linear-gradient(135deg, rgba(26, 26, 46, 0.8) 0%, rgba(22, 33, 62, 0.8) 100%);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 12px;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .card:hover {
+            border-color: var(--primary);
+            box-shadow: 0 4px 16px rgba(0, 212, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        /* Expense Item */
+        .expense-item {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .expense-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+
+        .expense-icon.food {
+            background: rgba(255, 165, 2, 0.2);
+        }
+
+        .expense-icon.transport {
+            background: rgba(0, 208, 132, 0.2);
+        }
+
+        .expense-icon.entertainment {
+            background: rgba(233, 69, 96, 0.2);
+        }
+
+        .expense-icon.utilities {
+            background: rgba(0, 212, 255, 0.2);
+        }
+
+        .expense-icon.shopping {
+            background: rgba(255, 107, 107, 0.2);
+        }
+
+        .expense-icon.health {
+            background: rgba(255, 193, 7, 0.2);
+        }
+
+        .expense-icon.other {
+            background: rgba(156, 39, 176, 0.2);
+        }
+
+        .expense-details {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .expense-title {
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 4px;
+            color: var(--text-primary);
+        }
+
+        .expense-category {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .expense-date {
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        .expense-amount {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--danger);
+            text-align: right;
+        }
+
+        .expense-actions {
+            display: flex;
+            gap: 8px;
+            margin-left: 8px;
+        }
+
+        .expense-actions button {
+            background: rgba(255, 71, 87, 0.1);
+            border: none;
+            color: var(--danger);
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            font-size: 16px;
+        }
+
+        .expense-actions button:hover {
+            background: rgba(255, 71, 87, 0.2);
+        }
+
+        /* Sections */
+        .section {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        .section-padding {
+            padding: 20px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            color: var(--text-primary);
+        }
+
+        /* Stats */
+        .stats-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, rgba(0, 212, 255, 0.1) 0%, rgba(0, 212, 255, 0.05) 100%);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 16px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        /* Chart Container */
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, rgba(26, 26, 46, 0.8) 0%, rgba(22, 33, 62, 0.8) 100%);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        .empty-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+
+        .empty-text {
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        /* Category Breakdown */
+        .category-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .category-item:last-child {
+            border-bottom: none;
+        }
+
+        .category-name {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+        }
+
+        .category-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .category-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .category-label {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .category-percentage {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .category-amount {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        /* Calculator Modern UI */
+        .calculator-container {
+            background: linear-gradient(135deg, rgba(26, 26, 46, 0.9) 0%, rgba(22, 33, 62, 0.9) 100%);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(10px);
+        }
+
+        .calculator-display-container {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: right;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .calculator-prev-display {
+            font-size: 14px;
+            color: var(--text-secondary);
+            min-height: 20px;
+            margin-bottom: 4px;
+        }
+
+        .calculator-display {
+            font-size: 42px;
+            font-weight: 700;
+            color: var(--primary);
+            word-wrap: break-word;
+            word-break: break-all;
+            line-height: 1;
+        }
+
+        .calculator-history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .calculator-history {
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 20px;
+            max-height: 120px;
+            overflow-y: auto;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .history-item {
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+            margin-bottom: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            justify-content: space-between;
+            color: var(--text-secondary);
+        }
+
+        .history-item:hover {
+            background: rgba(0, 212, 255, 0.1);
+            color: var(--primary);
+        }
+
+        .calc-buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        .calc-btn {
+            aspect-ratio: 1;
+            border: none;
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+            border-radius: 18px;
+            font-size: 20px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .calc-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .calc-btn:active {
+            transform: scale(0.95);
+        }
+
+        .calc-btn.operator {
+            background: rgba(0, 212, 255, 0.1);
+            color: var(--primary);
+            font-size: 24px;
+        }
+
+        .calc-btn.operator:hover {
+            background: rgba(0, 212, 255, 0.2);
+        }
+
+        .calc-btn.equals {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: var(--bg-dark);
+            box-shadow: 0 8px 20px rgba(0, 212, 255, 0.3);
+        }
+
+        .calc-btn.clear {
+            color: var(--danger);
+            background: rgba(255, 71, 87, 0.1);
+        }
+
+        .calc-btn.delete {
+            color: var(--warning);
+            background: rgba(255, 165, 2, 0.1);
+        }
+
+        /* Profile */
+        .profile-header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .profile-avatar {
+            width: 100px;
+            height: 100px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            margin: 0 auto 16px;
+            box-shadow: 0 8px 24px rgba(0, 212, 255, 0.3);
+        }
+
+        .profile-name {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .profile-role {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+
+        .profile-email {
+            font-size: 12px;
+            color: var(--primary);
+        }
+
+        .profile-section {
+            margin-bottom: 24px;
+        }
+
+        .profile-section-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .profile-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .profile-item:last-child {
+            border-bottom: none;
+        }
+
+        .profile-item-label {
+            font-size: 14px;
+            color: var(--text-primary);
+        }
+
+        .profile-item-value {
+            font-size: 14px;
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .profile-toggle {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 50px;
+            height: 28px;
+            background: rgba(0, 212, 255, 0.2);
+            border-radius: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid var(--border);
+        }
+
+        .toggle-switch.active {
+            background: rgba(0, 212, 255, 0.4);
+            border-color: var(--primary);
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            background: var(--primary);
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: all 0.3s ease;
+        }
+
+        .toggle-switch.active::after {
+            left: 24px;
+        }
+
+        /* Language Switch */
+        .language-switch {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .lang-btn {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid var(--border);
+            background: rgba(0, 212, 255, 0.05);
+            color: var(--text-primary);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .lang-btn.active {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: var(--bg-dark);
+            border-color: var(--primary);
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .header {
+                padding: 16px;
+                padding-top: 32px;
+            }
+
+            .header-text h1 {
+                font-size: 20px;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-container {
+                grid-template-columns: 1fr;
+            }
+
+            .calc-buttons {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            .calc-btn.equals,
+            .calc-btn.clear {
+                grid-column: span 1;
+            }
+        }
+
+        /* Animations */
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .loading {
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        /* Utility */
+        .text-center {
+            text-align: center;
+        }
+
+        .mt-20 {
+            margin-top: 20px;
+        }
+
+        .mb-20 {
+            margin-bottom: 20px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Scrollbar styling for Firefox */
+        * {
+            scrollbar-width: thin;
+            scrollbar-color: var(--primary) transparent;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="header">
+            <div class="header-title">
+                <div class="app-logo">💰</div>
+                <div class="header-text">
+                    <h1 id="appTitle">Hishab</h1>
+                    <p id="appSubtitle">খরচ ট্র্যাকার</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button class="header-btn" id="themeToggle" title="Dark/Light Mode">🌙</button>
+                <button class="header-btn" id="langToggle" title="Language">🌐</button>
+            </div>
+        </div>
+
+        <div class="content">
+            <!-- Dashboard Section -->
+            <div id="dashboard" class="section active section-padding">
+                <div class="stats-container">
+                    <div class="stat-card">
+                        <div class="stat-label" id="totalLabel">মোট খরচ</div>
+                        <div class="stat-value" id="totalAmount">৳0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label" id="expenseCountLabel">লেনদেন</div>
+                        <div class="stat-value" id="expenseCount">0</div>
+                    </div>
+                </div>
+
+                <div class="section-title" id="chartTitle">ক্যাটাগরি অনুযায়ী বিভাজন</div>
+                <div class="chart-container">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+
+                <div class="section-title" id="categoryBreakdownTitle">বিস্তারিত</div>
+                <div id="categoryBreakdown"></div>
+
+                <div class="section-title" id="recentExpensesTitle">সাম্প্রতিক খরচ</div>
+                <div id="expensesList"></div>
+            </div>
+
+            <!-- Expenses Section -->
+            <div id="expenses" class="section section-padding">
+                <div class="section-title" id="allExpensesTitle">সকল খরচ</div>
+                <div id="allExpensesList"></div>
+            </div>
+
+            <!-- Calculator Section -->
+            <div id="calculator" class="section section-padding">
+                <div class="section-title" id="calcTitle">ক্যালকুলেটর</div>
+                
+                <div class="calculator-container">
+                    <div class="calculator-display-container">
+                        <div class="calculator-prev-display" id="calcPrevDisplay"></div>
+                        <div class="calculator-display" id="calcDisplay">0</div>
+                    </div>
+
+                    <div id="calcHistoryContainer" class="hidden">
+                        <div class="calculator-history-header">
+                            <span style="font-size: 12px; color: var(--text-secondary); font-weight: 600;" id="historyTitle">ইতিহাস</span>
+                            <button onclick="clearHistory()" style="background:none; border:none; color:var(--danger); font-size:10px; cursor:pointer;">মুছে ফেলুন</button>
+                        </div>
+                        <div class="calculator-history" id="calcHistory"></div>
+                    </div>
+
+                    <div class="calc-buttons">
+                        <button class="calc-btn clear" id="calcClear">AC</button>
+                        <button class="calc-btn delete" id="calcDelete">⌫</button>
+                        <button class="calc-btn operator" id="calcDivide">÷</button>
+                        <button class="calc-btn operator" id="calcMultiply">×</button>
+                        
+                        <button class="calc-btn" id="calc7">7</button>
+                        <button class="calc-btn" id="calc8">8</button>
+                        <button class="calc-btn" id="calc9">9</button>
+                        <button class="calc-btn operator" id="calcMinus">−</button>
+                        
+                        <button class="calc-btn" id="calc4">4</button>
+                        <button class="calc-btn" id="calc5">5</button>
+                        <button class="calc-btn" id="calc6">6</button>
+                        <button class="calc-btn operator" id="calcPlus">+</button>
+                        
+                        <button class="calc-btn" id="calc1">1</button>
+                        <button class="calc-btn" id="calc2">2</button>
+                        <button class="calc-btn" id="calc3">3</button>
+                        <button class="calc-btn decimal" id="calcDecimal">.</button>
+                        
+                        <button class="calc-btn" style="grid-column: span 2;" id="calc0">0</button>
+                        <button class="calc-btn equals" style="grid-column: span 2;" id="calcEquals">=</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Profile Section -->
+            <div id="profile" class="section section-padding">
+                <div class="profile-header">
+                    <div class="profile-avatar">👤</div>
+                    <div class="profile-name" id="creatorName">Md. Tanim Iqbal</div>
+                    <div class="profile-role" id="creatorRole">App Developer</div>
+                    <div class="profile-email">tamimjobs01@gmail.com</div>
+                </div>
+
+                <div class="profile-section">
+                    <div class="profile-section-title" id="settingsTitle">সেটিংস</div>
+                    <div class="profile-item">
+                        <span class="profile-item-label" id="darkModeLabel">ডার্ক মোড</span>
+                        <div class="profile-toggle">
+                            <div class="toggle-switch active" id="darkModeToggle"></div>
+                        </div>
+                    </div>
+                    <div class="profile-item">
+                        <span class="profile-item-label" id="languageLabel">ভাষা</span>
+                        <span class="profile-item-value" id="currentLanguage">বাংলা</span>
+                    </div>
+                </div>
+
+                <div class="profile-section">
+                    <div class="profile-section-title" id="dataTitle">ডেটা ম্যানেজমেন্ট</div>
+                    <button class="btn btn-primary" id="exportBtn" style="margin-bottom: 12px;">📥 সকল ডেটা এক্সপোর্ট করুন</button>
+                    <button class="btn btn-secondary" id="importBtn">📤 ডেটা ইমপোর্ট করুন</button>
+                    <input type="file" id="importFile" accept=".json" style="display: none;">
+                </div>
+
+                <div class="profile-section">
+                    <div class="profile-section-title" id="statsTitle">পরিসংখ্যান</div>
+                    <div class="profile-item">
+                        <span class="profile-item-label" id="totalExpensesLabel">মোট খরচ</span>
+                        <span class="profile-item-value" id="profileTotalExpenses">৳0</span>
+                    </div>
+                    <div class="profile-item">
+                        <span class="profile-item-label" id="totalTransactionsLabel">মোট লেনদেন</span>
+                        <span class="profile-item-value" id="profileTotalTransactions">0</span>
+                    </div>
+                    <div class="profile-item">
+                        <span class="profile-item-label" id="averageExpenseLabel">গড় খরচ</span>
+                        <span class="profile-item-value" id="profileAverageExpense">৳0</span>
+                    </div>
+                </div>
+
+                <div class="profile-section">
+                    <div class="profile-section-title" id="aboutTitle">সম্পর্কে</div>
+                    <div class="profile-item">
+                        <span class="profile-item-label" id="appNameLabel">অ্যাপ নাম</span>
+                        <span class="profile-item-value">Hishab</span>
+                    </div>
+                    <div class="profile-item">
+                        <span class="profile-item-label" id="versionLabel">সংস্করণ</span>
+                        <span class="profile-item-value">1.0.0</span>
+                    </div>
+                    <div class="profile-item">
+                        <span class="profile-item-label" id="createdByLabel">তৈরি করেছেন</span>
+                        <span class="profile-item-value">Md. Tanim Iqbal</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Navigation -->
+        <div class="bottom-nav">
+            <div class="nav-item active" data-section="dashboard">
+                <div class="nav-icon">📊</div>
+                <div id="dashboardLabel">ড্যাশবোর্ড</div>
+            </div>
+            <div class="nav-item" data-section="expenses">
+                <div class="nav-icon">📋</div>
+                <div id="expensesLabel">খরচ</div>
+            </div>
+            <div class="nav-placeholder"></div>
+            <div class="nav-item" data-section="calculator">
+                <div class="nav-icon">🧮</div>
+                <div id="calcLabel">ক্যালক</div>
+            </div>
+            <div class="nav-item" data-section="profile">
+                <div class="nav-icon">👤</div>
+                <div id="profileLabel">প্রোফাইল</div>
+            </div>
+        </div>
+
+        <!-- Floating Action Button -->
+        <div class="fab-container">
+            <button class="fab" id="addExpenseBtn">+</button>
+        </div>
+    </div>
+
+    <!-- Add Expense Modal -->
+    <div id="addExpenseModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="addExpenseTitle">খরচ যোগ করুন</h2>
+                <button class="close-btn" id="closeModal">✕</button>
+            </div>
+            <form id="expenseForm">
+                <div class="form-group">
+                    <label class="form-label" id="descriptionLabel">বর্ণনা</label>
+                    <input type="text" id="expenseDescription" class="form-input" placeholder="খরচের বর্ণনা..." required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" id="amountLabel">পরিমাণ (৳)</label>
+                    <input type="number" id="expenseAmount" class="form-input" placeholder="0" step="0.01" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" id="categoryLabel">ক্যাটাগরি</label>
+                    <select id="expenseCategory" class="form-select" required>
+                        <option value="">ক্যাটাগরি নির্বাচন করুন</option>
+                        <option value="food">🍔 খাবার</option>
+                        <option value="transport">🚗 পরিবহন</option>
+                        <option value="entertainment">🎬 বিনোদন</option>
+                        <option value="utilities">💡 ইউটিলিটি</option>
+                        <option value="shopping">🛍️ কেনাকাটা</option>
+                        <option value="health">🏥 স্বাস্থ্য</option>
+                        <option value="other">📌 অন্যান্য</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" id="dateLabel">তারিখ</label>
+                    <input type="date" id="expenseDate" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" id="notesLabel">নোট (ঐচ্ছিক)</label>
+                    <textarea id="expenseNotes" class="form-textarea" placeholder="অতিরিক্ত তথ্য..."></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary" id="submitBtn">✓ যোগ করুন</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Import Merge Modal -->
+    <div id="mergeModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="mergeTitle">ডেটা ইমপোর্ট করুন</h2>
+                <button class="close-btn" id="closeMergeModal">✕</button>
+            </div>
+            <p id="mergeText" style="margin-bottom: 20px; color: var(--text-secondary);">আপনি কি বিদ্যমান ডেটা প্রতিস্থাপন করতে বা নতুন ডেটা যুক্ত করতে চান?</p>
+            <button class="btn btn-primary" id="mergeBtn" style="margin-bottom: 12px;">🔀 যুক্ত করুন</button>
+            <button class="btn btn-danger" id="replaceBtn">🔄 প্রতিস্থাপন করুন</button>
+        </div>
+    </div>
+
+    <script>
+        // ==================== TRANSLATIONS ====================
+        const translations = {
+            bn: {
+                appTitle: 'Hishab',
+                appSubtitle: 'খরচ ট্র্যাকার',
+                totalLabel: 'মোট খরচ',
+                expenseCountLabel: 'লেনদেন',
+                chartTitle: 'ক্যাটাগরি অনুযায়ী বিভাজন',
+                categoryBreakdownTitle: 'বিস্তারিত',
+                recentExpensesTitle: 'সাম্প্রতিক খরচ',
+                allExpensesTitle: 'সকল খরচ',
+                calcTitle: 'ক্যালকুলেটর',
+                historyTitle: 'ইতিহাস',
+                addExpenseTitle: 'খরচ যোগ করুন',
+                descriptionLabel: 'বর্ণনা',
+                amountLabel: 'পরিমাণ (৳)',
+                categoryLabel: 'ক্যাটাগরি',
+                dateLabel: 'তারিখ',
+                notesLabel: 'নোট (ঐচ্ছিক)',
+                submitBtn: '✓ যোগ করুন',
+                dashboardLabel: 'ড্যাশবোর্ড',
+                expensesLabel: 'খরচ',
+                calcLabel: 'ক্যালক',
+                profileLabel: 'প্রোফাইল',
+                settingsTitle: 'সেটিংস',
+                darkModeLabel: 'ডার্ক মোড',
+                languageLabel: 'ভাষা',
+                currentLanguage: 'বাংলা',
+                dataTitle: 'ডেটা ম্যানেজমেন্ট',
+                exportBtn: '📥 সকল ডেটা এক্সপোর্ট করুন',
+                importBtn: '📤 ডেটা ইমপোর্ট করুন',
+                statsTitle: 'পরিসংখ্যান',
+                totalExpensesLabel: 'মোট খরচ',
+                totalTransactionsLabel: 'মোট লেনদেন',
+                averageExpenseLabel: 'গড় খরচ',
+                aboutTitle: 'সম্পর্কে',
+                appNameLabel: 'অ্যাপ নাম',
+                versionLabel: 'সংস্করণ',
+                createdByLabel: 'তৈরি করেছেন',
+                mergeTitle: 'ডেটা ইমপোর্ট করুন',
+                mergeText: 'আপনি কি বিদ্যমান ডেটা প্রতিস্থাপন করতে বা নতুন ডেটা যুক্ত করতে চান?',
+                mergeBtn: '🔀 যুক্ত করুন',
+                replaceBtn: '🔄 প্রতিস্থাপন করুন',
+                emptyExpenses: 'কোন খরচ নেই',
+                addFirstExpense: 'আপনার প্রথম খরচ যোগ করুন',
+                food: '🍔 খাবার',
+                transport: '🚗 পরিবহন',
+                entertainment: '🎬 বিনোদন',
+                utilities: '💡 ইউটিলিটি',
+                shopping: '🛍️ কেনাকাটা',
+                health: '🏥 স্বাস্থ্য',
+                other: '📌 অন্যান্য',
+            },
+            en: {
+                appTitle: 'Hishab',
+                appSubtitle: 'Expense Tracker',
+                totalLabel: 'Total Spent',
+                expenseCountLabel: 'Transactions',
+                chartTitle: 'Category Breakdown',
+                categoryBreakdownTitle: 'Details',
+                recentExpensesTitle: 'Recent Expenses',
+                allExpensesTitle: 'All Expenses',
+                calcTitle: 'Calculator',
+                historyTitle: 'History',
+                addExpenseTitle: 'Add Expense',
+                descriptionLabel: 'Description',
+                amountLabel: 'Amount (৳)',
+                categoryLabel: 'Category',
+                dateLabel: 'Date',
+                notesLabel: 'Notes (Optional)',
+                submitBtn: '✓ Add',
+                dashboardLabel: 'Dashboard',
+                expensesLabel: 'Expenses',
+                calcLabel: 'Calc',
+                profileLabel: 'Profile',
+                settingsTitle: 'Settings',
+                darkModeLabel: 'Dark Mode',
+                languageLabel: 'Language',
+                currentLanguage: 'English',
+                dataTitle: 'Data Management',
+                exportBtn: '📥 Export All Data',
+                importBtn: '📤 Import Data',
+                statsTitle: 'Statistics',
+                totalExpensesLabel: 'Total Expenses',
+                totalTransactionsLabel: 'Total Transactions',
+                averageExpenseLabel: 'Average Expense',
+                aboutTitle: 'About',
+                appNameLabel: 'App Name',
+                versionLabel: 'Version',
+                createdByLabel: 'Created By',
+                mergeTitle: 'Import Data',
+                mergeText: 'Do you want to merge with existing data or replace it?',
+                mergeBtn: '🔀 Merge',
+                replaceBtn: '🔄 Replace',
+                emptyExpenses: 'No expenses',
+                addFirstExpense: 'Add your first expense',
+                food: '🍔 Food',
+                transport: '🚗 Transport',
+                entertainment: '🎬 Entertainment',
+                utilities: '💡 Utilities',
+                shopping: '🛍️ Shopping',
+                health: '🏥 Health',
+                other: '📌 Other',
+            }
+        };
+
+        // ==================== STATE ====================
+        let currentLanguage = localStorage.getItem('language') || 'bn';
+        let isDarkMode = localStorage.getItem('darkMode') !== 'false';
+        let expenses = JSON.parse(localStorage.getItem('expenses')) || [];
+        let calculatorHistory = JSON.parse(localStorage.getItem('calcHistory')) || [];
+        let currentCalcInput = '0';
+        let calculatorOperator = null;
+        let calculatorPreviousValue = null;
+        let shouldResetDisplay = false;
+        let pendingImportData = null;
+
+        const categoryColors = {
+            food: '#ffa502',
+            transport: '#00d084',
+            entertainment: '#e94560',
+            utilities: '#00d4ff',
+            shopping: '#ff6b6b',
+            health: '#ffc107',
+            other: '#9c27b0'
+        };
+
+        const categoryEmojis = {
+            food: '🍔',
+            transport: '🚗',
+            entertainment: '🎬',
+            utilities: '💡',
+            shopping: '🛍️',
+            health: '🏥',
+            other: '📌'
+        };
+
+        // ==================== INITIALIZATION ====================
+        function init() {
+            applyTheme();
+            updateUI();
+            setupEventListeners();
+            setDefaultDate();
+            initServiceWorker();
+        }
+
+        function initServiceWorker() {
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('sw.js').catch(() => {
+                    // Service worker registration failed, app will still work offline
+                });
+            }
+        }
+
+        // ==================== TRANSLATIONS ====================
+        function t(key) {
+            return translations[currentLanguage][key] || key;
+        }
+
+        function updateLanguage(lang) {
+            currentLanguage = lang;
+            localStorage.setItem('language', lang);
+            updateAllText();
+            updateUI();
+        }
+
+        function updateAllText() {
+            document.getElementById('appTitle').textContent = t('appTitle');
+            document.getElementById('appSubtitle').textContent = t('appSubtitle');
+            document.getElementById('totalLabel').textContent = t('totalLabel');
+            document.getElementById('expenseCountLabel').textContent = t('expenseCountLabel');
+            document.getElementById('chartTitle').textContent = t('chartTitle');
+            document.getElementById('categoryBreakdownTitle').textContent = t('categoryBreakdownTitle');
+            document.getElementById('recentExpensesTitle').textContent = t('recentExpensesTitle');
+            document.getElementById('allExpensesTitle').textContent = t('allExpensesTitle');
+            document.getElementById('calcTitle').textContent = t('calcTitle');
+            document.getElementById('historyTitle').textContent = t('historyTitle');
+            document.getElementById('addExpenseTitle').textContent = t('addExpenseTitle');
+            document.getElementById('descriptionLabel').textContent = t('descriptionLabel');
+            document.getElementById('amountLabel').textContent = t('amountLabel');
+            document.getElementById('categoryLabel').textContent = t('categoryLabel');
+            document.getElementById('dateLabel').textContent = t('dateLabel');
+            document.getElementById('notesLabel').textContent = t('notesLabel');
+            document.getElementById('submitBtn').textContent = t('submitBtn');
+            document.getElementById('dashboardLabel').textContent = t('dashboardLabel');
+            document.getElementById('expensesLabel').textContent = t('expensesLabel');
+            document.getElementById('calcLabel').textContent = t('calcLabel');
+            document.getElementById('profileLabel').textContent = t('profileLabel');
+            document.getElementById('settingsTitle').textContent = t('settingsTitle');
+            document.getElementById('darkModeLabel').textContent = t('darkModeLabel');
+            document.getElementById('languageLabel').textContent = t('languageLabel');
+            document.getElementById('currentLanguage').textContent = t('currentLanguage');
+            document.getElementById('dataTitle').textContent = t('dataTitle');
+            document.getElementById('exportBtn').textContent = t('exportBtn');
+            document.getElementById('importBtn').textContent = t('importBtn');
+            document.getElementById('statsTitle').textContent = t('statsTitle');
+            document.getElementById('totalExpensesLabel').textContent = t('totalExpensesLabel');
+            document.getElementById('totalTransactionsLabel').textContent = t('totalTransactionsLabel');
+            document.getElementById('averageExpenseLabel').textContent = t('averageExpenseLabel');
+            document.getElementById('aboutTitle').textContent = t('aboutTitle');
+            document.getElementById('appNameLabel').textContent = t('appNameLabel');
+            document.getElementById('versionLabel').textContent = t('versionLabel');
+            document.getElementById('createdByLabel').textContent = t('createdByLabel');
+            document.getElementById('mergeTitle').textContent = t('mergeTitle');
+            document.getElementById('mergeText').textContent = t('mergeText');
+            document.getElementById('mergeBtn').textContent = t('mergeBtn');
+            document.getElementById('replaceBtn').textContent = t('replaceBtn');
+        }
+
+        // ==================== THEME ====================
+        function applyTheme() {
+            if (isDarkMode) {
+                document.body.style.filter = 'invert(0)';
+                document.getElementById('themeToggle').textContent = '🌙';
+            } else {
+                document.body.style.filter = 'invert(1)';
+                document.getElementById('themeToggle').textContent = '☀️';
+            }
+            localStorage.setItem('darkMode', isDarkMode);
+        }
+
+        function toggleTheme() {
+            isDarkMode = !isDarkMode;
+            applyTheme();
+        }
+
+        // ==================== EXPENSE MANAGEMENT ====================
+        function addExpense(description, amount, category, date, notes = '') {
+            const expense = {
+                id: Date.now(),
+                description,
+                amount: parseFloat(amount),
+                category,
+                date,
+                notes,
+                createdAt: new Date().toISOString()
+            };
+            expenses.unshift(expense);
+            saveExpenses();
+            updateUI();
+            closeModal();
+            showNotification('খরচ যোগ হয়েছে!', 'success');
+        }
+
+        function deleteExpense(id) {
+            if (confirm('এই খরচটি মুছে ফেলতে চান?')) {
+                expenses = expenses.filter(e => e.id !== id);
+                saveExpenses();
+                updateUI();
+                showNotification('খরচ মুছে ফেলা হয়েছে', 'success');
+            }
+        }
+
+        function saveExpenses() {
+            localStorage.setItem('expenses', JSON.stringify(expenses));
+        }
+
+        // ==================== UI UPDATES ====================
+        function updateUI() {
+            updateStats();
+            updateExpensesList();
+            updateAllExpensesList();
+            updateCategoryChart();
+            updateCategoryBreakdown();
+            updateProfileStats();
+        }
+
+        function updateStats() {
+            const total = expenses.reduce((sum, e) => sum + e.amount, 0);
+            document.getElementById('totalAmount').textContent = `৳${total.toLocaleString('bn-BD', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            document.getElementById('expenseCount').textContent = expenses.length;
+        }
+
+        function updateExpensesList() {
+            const container = document.getElementById('expensesList');
+            const recent = expenses.slice(0, 5);
+
+            if (recent.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">📭</div>
+                        <div class="empty-title">${t('emptyExpenses')}</div>
+                        <div class="empty-text">${t('addFirstExpense')}</div>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = recent.map(expense => `
+                <div class="card">
+                    <div class="expense-item">
+                        <div class="expense-icon ${expense.category}">
+                            ${categoryEmojis[expense.category] || '📌'}
+                        </div>
+                        <div class="expense-details">
+                            <div class="expense-title">${expense.description}</div>
+                            <div class="expense-category">${getCategoryName(expense.category)}</div>
+                            <div class="expense-date">${formatDate(expense.date)}</div>
+                        </div>
+                        <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 8px;">
+                            <div class="expense-amount">৳${expense.amount.toLocaleString('bn-BD', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                            <div class="expense-actions">
+                                <button onclick="deleteExpense(${expense.id})">🗑️</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateAllExpensesList() {
+            const container = document.getElementById('allExpensesList');
+
+            if (expenses.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">📭</div>
+                        <div class="empty-title">${t('emptyExpenses')}</div>
+                        <div class="empty-text">${t('addFirstExpense')}</div>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = expenses.map(expense => `
+                <div class="card">
+                    <div class="expense-item">
+                        <div class="expense-icon ${expense.category}">
+                            ${categoryEmojis[expense.category] || '📌'}
+                        </div>
+                        <div class="expense-details">
+                            <div class="expense-title">${expense.description}</div>
+                            <div class="expense-category">${getCategoryName(expense.category)}</div>
+                            <div class="expense-date">${formatDate(expense.date)}</div>
+                            ${expense.notes ? `<div style="font-size: 12px; color: var(--text-secondary); margin-top: 4px;">📝 ${expense.notes}</div>` : ''}
+                        </div>
+                        <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 8px;">
+                            <div class="expense-amount">৳${expense.amount.toLocaleString('bn-BD', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                            <div class="expense-actions">
+                                <button onclick="deleteExpense(${expense.id})">🗑️</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function getCategoryName(category) {
+            const names = {
+                food: 'খাবার',
+                transport: 'পরিবহন',
+                entertainment: 'বিনোদন',
+                utilities: 'ইউটিলিটি',
+                shopping: 'কেনাকাটা',
+                health: 'স্বাস্থ্য',
+                other: 'অন্যান্য'
+            };
+            return names[category] || category;
+        }
+
+        function updateCategoryChart() {
+            const ctx = document.getElementById('categoryChart');
+            if (!ctx) return;
+
+            const categoryTotals = {};
+            expenses.forEach(expense => {
+                categoryTotals[expense.category] = (categoryTotals[expense.category] || 0) + expense.amount;
+            });
+
+            const labels = Object.keys(categoryTotals).map(cat => getCategoryName(cat));
+            const data = Object.values(categoryTotals);
+            const colors = Object.keys(categoryTotals).map(cat => categoryColors[cat]);
+
+            if (window.categoryChartInstance) {
+                window.categoryChartInstance.destroy();
+            }
+
+            window.categoryChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: colors,
+                        borderColor: '#1a1a2e',
+                        borderWidth: 3,
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: '#ffffff',
+                                font: { size: 12, weight: 'bold' },
+                                padding: 15,
+                                usePointStyle: true
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateCategoryBreakdown() {
+            const container = document.getElementById('categoryBreakdown');
+            const categoryTotals = {};
+            let total = 0;
+
+            expenses.forEach(expense => {
+                categoryTotals[expense.category] = (categoryTotals[expense.category] || 0) + expense.amount;
+                total += expense.amount;
+            });
+
+            if (total === 0) {
+                container.innerHTML = '';
+                return;
+            }
+
+            container.innerHTML = Object.entries(categoryTotals).map(([category, amount]) => {
+                const percentage = ((amount / total) * 100).toFixed(1);
+                return `
+                    <div class="category-item">
+                        <div class="category-name">
+                            <div class="category-color" style="background-color: ${categoryColors[category]}"></div>
+                            <div class="category-info">
+                                <div class="category-label">${getCategoryName(category)}</div>
+                                <div class="category-percentage">${percentage}%</div>
+                            </div>
+                        </div>
+                        <div class="category-amount">৳${amount.toLocaleString('bn-BD', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateProfileStats() {
+            const total = expenses.reduce((sum, e) => sum + e.amount, 0);
+            const count = expenses.length;
+            const average = count > 0 ? total / count : 0;
+
+            document.getElementById('profileTotalExpenses').textContent = `৳${total.toLocaleString('bn-BD', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            document.getElementById('profileTotalTransactions').textContent = count;
+            document.getElementById('profileAverageExpense').textContent = `৳${average.toLocaleString('bn-BD', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        }
+
+        // ==================== CALCULATOR ====================
+        function updateCalcDisplay() {
+            document.getElementById('calcDisplay').textContent = currentCalcInput;
+            const prevDisplay = document.getElementById('calcPrevDisplay');
+            if (calculatorOperator && calculatorPreviousValue !== null) {
+                prevDisplay.textContent = `${calculatorPreviousValue} ${calculatorOperator}`;
+            } else {
+                prevDisplay.textContent = '';
+            }
+        }
+
+        function appendNumber(num) {
+            if (shouldResetDisplay) {
+                currentCalcInput = String(num);
+                shouldResetDisplay = false;
+            } else {
+                if (currentCalcInput === '0' && num !== '.') {
+                    currentCalcInput = String(num);
+                } else if (num === '.' && currentCalcInput.includes('.')) {
+                    return;
+                } else {
+                    currentCalcInput += String(num);
+                }
+            }
+            updateCalcDisplay();
+        }
+
+        function setOperator(op) {
+            if (calculatorOperator && !shouldResetDisplay) {
+                calculate();
+            }
+            calculatorPreviousValue = parseFloat(currentCalcInput);
+            calculatorOperator = op;
+            shouldResetDisplay = true;
+            updateCalcDisplay();
+        }
+
+        function calculate() {
+            if (calculatorOperator === null || calculatorPreviousValue === null) return;
+
+            const current = parseFloat(currentCalcInput);
+            let result;
+
+            switch (calculatorOperator) {
+                case '+': result = calculatorPreviousValue + current; break;
+                case '−': result = calculatorPreviousValue - current; break;
+                case '×': result = calculatorPreviousValue * current; break;
+                case '÷': result = current !== 0 ? calculatorPreviousValue / current : 0; break;
+                default: return;
+            }
+
+            // Format result to avoid long floating point numbers
+            result = Math.round(result * 1000000) / 1000000;
+
+            const expression = `${calculatorPreviousValue} ${calculatorOperator} ${current} = ${result}`;
+            addToCalcHistory(expression);
+
+            currentCalcInput = String(result);
+            calculatorOperator = null;
+            calculatorPreviousValue = null;
+            shouldResetDisplay = true;
+            updateCalcDisplay();
+        }
+
+        function clearCalculator() {
+            currentCalcInput = '0';
+            calculatorOperator = null;
+            calculatorPreviousValue = null;
+            shouldResetDisplay = false;
+            updateCalcDisplay();
+        }
+
+        function deleteLastChar() {
+            if (shouldResetDisplay) {
+                currentCalcInput = '0';
+                shouldResetDisplay = false;
+            } else if (currentCalcInput.length > 1) {
+                currentCalcInput = currentCalcInput.slice(0, -1);
+            } else {
+                currentCalcInput = '0';
+            }
+            updateCalcDisplay();
+        }
+
+        function addToCalcHistory(expression) {
+            calculatorHistory.unshift(expression);
+            if (calculatorHistory.length > 20) {
+                calculatorHistory.pop();
+            }
+            localStorage.setItem('calcHistory', JSON.stringify(calculatorHistory));
+            updateCalcHistory();
+        }
+
+        function updateCalcHistory() {
+            const container = document.getElementById('calcHistory');
+            if (calculatorHistory.length === 0) {
+                document.getElementById('calcHistoryContainer').classList.add('hidden');
+                return;
+            }
+            document.getElementById('calcHistoryContainer').classList.remove('hidden');
+            container.innerHTML = calculatorHistory.map((item, index) => {
+                const parts = item.split('=');
+                return `
+                    <div class="history-item" onclick="useCalcHistoryItem('${parts[1].trim()}')">
+                        <span>${parts[0].trim()}</span>
+                        <span style="color:var(--primary); font-weight:700;">= ${parts[1].trim()}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function clearHistory() {
+            if (confirm('ইতিহাস মুছে ফেলতে চান?')) {
+                calculatorHistory = [];
+                localStorage.setItem('calcHistory', JSON.stringify(calculatorHistory));
+                updateCalcHistory();
+            }
+        }
+
+        function useCalcHistoryItem(value) {
+            currentCalcInput = String(parseFloat(value));
+            shouldResetDisplay = true;
+            updateCalcDisplay();
+        }
+
+        // ==================== MODAL ====================
+        function openModal() {
+            document.getElementById('addExpenseModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('addExpenseModal').classList.remove('active');
+            document.getElementById('expenseForm').reset();
+            setDefaultDate();
+        }
+
+        function setDefaultDate() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('expenseDate').value = today;
+        }
+
+        // ==================== EXPORT/IMPORT ====================
+        function exportData() {
+            const data = {
+                expenses: expenses,
+                calculatorHistory: calculatorHistory,
+                exportDate: new Date().toISOString(),
+                appVersion: '1.0.0'
+            };
+            const dataStr = JSON.stringify(data, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `hishab-backup-${new Date().toISOString().split('T')[0]}.json`;
+            link.click();
+            URL.revokeObjectURL(url);
+            showNotification('ডেটা এক্সপোর্ট হয়েছে!', 'success');
+        }
+
+        function importData() {
+            document.getElementById('importFile').click();
+        }
+
+        document.getElementById('importFile').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    pendingImportData = JSON.parse(event.target.result);
+                    document.getElementById('mergeModal').classList.add('active');
+                } catch (error) {
+                    showNotification('ফাইল পড়তে ব্যর্থ হয়েছে', 'error');
+                }
+            };
+            reader.readAsText(file);
+        });
+
+        function mergeData() {
+            if (!pendingImportData) return;
+            expenses = [...expenses, ...(pendingImportData.expenses || [])];
+            calculatorHistory = [...calculatorHistory, ...(pendingImportData.calculatorHistory || [])];
+            saveExpenses();
+            localStorage.setItem('calcHistory', JSON.stringify(calculatorHistory));
+            updateUI();
+            updateCalcHistory();
+            closeMergeModal();
+            showNotification('ডেটা যুক্ত হয়েছে!', 'success');
+        }
+
+        function replaceData() {
+            if (!pendingImportData) return;
+            expenses = pendingImportData.expenses || [];
+            calculatorHistory = pendingImportData.calculatorHistory || [];
+            saveExpenses();
+            localStorage.setItem('calcHistory', JSON.stringify(calculatorHistory));
+            updateUI();
+            updateCalcHistory();
+            closeMergeModal();
+            showNotification('ডেটা প্রতিস্থাপিত হয়েছে!', 'success');
+        }
+
+        function closeMergeModal() {
+            document.getElementById('mergeModal').classList.remove('active');
+            pendingImportData = null;
+            document.getElementById('importFile').value = '';
+        }
+
+        // ==================== NAVIGATION ====================
+        function switchSection(sectionName) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+            document.getElementById(sectionName).classList.add('active');
+            document.querySelector(`[data-section="${sectionName}"]`).classList.add('active');
+
+            if (sectionName === 'calculator') {
+                updateCalcHistory();
+            }
+        }
+
+        // ==================== UTILITIES ====================
+        function formatDate(dateStr) {
+            const date = new Date(dateStr + 'T00:00:00');
+            return date.toLocaleDateString('bn-BD', { year: 'numeric', month: 'short', day: 'numeric' });
+        }
+
+        function showNotification(message, type = 'info') {
+            // Simple notification (can be enhanced with a toast library)
+            console.log(`[${type.toUpperCase()}] ${message}`);
+        }
+
+        // ==================== EVENT LISTENERS ====================
+        function setupEventListeners() {
+            // Navigation
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    switchSection(item.dataset.section);
+                });
+            });
+
+            // Modal
+            document.getElementById('addExpenseBtn').addEventListener('click', openModal);
+            document.getElementById('closeModal').addEventListener('click', closeModal);
+            document.getElementById('addExpenseModal').addEventListener('click', (e) => {
+                if (e.target.id === 'addExpenseModal') closeModal();
+            });
+
+            // Form
+            document.getElementById('expenseForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                addExpense(
+                    document.getElementById('expenseDescription').value,
+                    document.getElementById('expenseAmount').value,
+                    document.getElementById('expenseCategory').value,
+                    document.getElementById('expenseDate').value,
+                    document.getElementById('expenseNotes').value
+                );
+            });
+
+            // Theme
+            document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+
+            // Language
+            document.getElementById('langToggle').addEventListener('click', () => {
+                const newLang = currentLanguage === 'bn' ? 'en' : 'bn';
+                updateLanguage(newLang);
+            });
+
+            // Calculator
+            document.getElementById('calc0').addEventListener('click', () => appendNumber(0));
+            document.getElementById('calc1').addEventListener('click', () => appendNumber(1));
+            document.getElementById('calc2').addEventListener('click', () => appendNumber(2));
+            document.getElementById('calc3').addEventListener('click', () => appendNumber(3));
+            document.getElementById('calc4').addEventListener('click', () => appendNumber(4));
+            document.getElementById('calc5').addEventListener('click', () => appendNumber(5));
+            document.getElementById('calc6').addEventListener('click', () => appendNumber(6));
+            document.getElementById('calc7').addEventListener('click', () => appendNumber(7));
+            document.getElementById('calc8').addEventListener('click', () => appendNumber(8));
+            document.getElementById('calc9').addEventListener('click', () => appendNumber(9));
+            document.getElementById('calcDecimal').addEventListener('click', () => appendNumber('.'));
+            document.getElementById('calcPlus').addEventListener('click', () => setOperator('+'));
+            document.getElementById('calcMinus').addEventListener('click', () => setOperator('−'));
+            document.getElementById('calcMultiply').addEventListener('click', () => setOperator('×'));
+            document.getElementById('calcDivide').addEventListener('click', () => setOperator('÷'));
+            document.getElementById('calcEquals').addEventListener('click', calculate);
+            document.getElementById('calcClear').addEventListener('click', clearCalculator);
+            document.getElementById('calcDelete').addEventListener('click', deleteLastChar);
+
+            // Export/Import
+            document.getElementById('exportBtn').addEventListener('click', exportData);
+            document.getElementById('importBtn').addEventListener('click', importData);
+            document.getElementById('mergeBtn').addEventListener('click', mergeData);
+            document.getElementById('replaceBtn').addEventListener('click', replaceData);
+            document.getElementById('closeMergeModal').addEventListener('click', closeMergeModal);
+            document.getElementById('mergeModal').addEventListener('click', (e) => {
+                if (e.target.id === 'mergeModal') closeMergeModal();
+            });
+
+            // Dark mode toggle in profile
+            document.getElementById('darkModeToggle').addEventListener('click', toggleTheme);
+        }
+
+        // ==================== START ====================
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>

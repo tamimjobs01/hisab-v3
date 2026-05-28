@@ -1,0 +1,49 @@
+{
+  "name": "Hishab - খরচ ট্র্যাকার",
+  "short_name": "Hishab",
+  "description": "একটি আধুনিক, অফলাইন খরচ ট্র্যাকার অ্যাপ্লিকেশন",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0f0f1e",
+  "theme_color": "#00d4ff",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%231a1a2e' width='192' height='192' rx='45'/><circle cx='96' cy='96' r='50' fill='%2300d4ff'/><path d='M96 70 L110 85 L110 110 L82 110 L82 85 Z' fill='%231a1a2e'/></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect fill='%231a1a2e' width='512' height='512' rx='120'/><circle cx='256' cy='256' r='133' fill='%2300d4ff'/><path d='M256 186 L293 226 L293 293 L219 293 L219 226 Z' fill='%231a1a2e'/></svg>",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 540 720'><rect fill='%230f0f1e' width='540' height='720'/><rect fill='%231a1a2e' width='540' height='80' rx='20'/><text x='270' y='50' font-size='24' fill='%23ffffff' text-anchor='middle' font-weight='bold'>Hishab</text></svg>",
+      "sizes": "540x720",
+      "type": "image/svg+xml",
+      "form_factor": "narrow"
+    }
+  ],
+  "categories": ["finance", "productivity"],
+  "shortcuts": [
+    {
+      "name": "খরচ যোগ করুন",
+      "short_name": "যোগ করুন",
+      "description": "দ্রুত একটি নতুন খরচ যোগ করুন",
+      "url": "./index.html?action=add",
+      "icons": [
+        {
+          "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%2300d4ff' width='192' height='192' rx='45'/><text x='96' y='120' font-size='96' fill='%231a1a2e' text-anchor='middle' font-weight='bold'>+</text></svg>",
+          "sizes": "192x192",
+          "type": "image/svg+xml"
+        }
+      ]
+    }
+  ]
+}
